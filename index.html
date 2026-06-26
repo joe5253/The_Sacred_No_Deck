@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1329">
+<title>The Sacred No Deck</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy-deep: #07101f;
+    --navy-mid: #0e1e3a;
+    --navy-light: #162848;
+    --navy-card: #101c33;
+    --gold-bright: #d4a843;
+    --gold-mid: #c49535;
+    --gold-dim: #8a6820;
+    --gold-glow: rgba(212, 168, 67, 0.15);
+    --gold-glow-strong: rgba(212, 168, 67, 0.25);
+    --text-cream: #f0e6cc;
+    --text-muted: rgba(240, 230, 204, 0.55);
+    --text-faint: rgba(240, 230, 204, 0.3);
+    --border-gold: rgba(212, 168, 67, 0.45);
+    --border-gold-active: rgba(212, 168, 67, 0.75);
+  }
+
+  html, body {
+    height: 100%;
+    background: #07101f;
+    color: var(--text-cream);
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 10%, rgba(20, 45, 85, 0.45) 0%, transparent 50%),
+      radial-gradient(ellipse at 85% 88%, rgba(12, 25, 55, 0.5) 0%, transparent 48%),
+      radial-gradient(ellipse at 55% 45%, rgba(140, 100, 20, 0.06) 0%, transparent 42%),
+      linear-gradient(155deg, #081628 0%, #050e1e 40%, #030810 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .screen { z-index: 1; }
+
+  /* ── SCREENS ── */
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ── LOCK SCREEN ── */
+  #lockScreen {
+    background: transparent;
+  }
+  .lock-ornament {
+    font-size: 2rem;
+    color: var(--gold-bright);
+    letter-spacing: 0.3em;
+    margin-bottom: 2.5rem;
+    opacity: 0.7;
+  }
+  .lock-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 6vw, 3rem);
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    color: var(--text-cream);
+    text-align: center;
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+  .lock-subtitle {
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    text-align: center;
+    margin-bottom: 3rem;
+    opacity: 0.8;
+  }
+  .lock-divider {
+    width: 60px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-mid), transparent);
+    margin: 0 auto 2.5rem;
+  }
+  .code-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-gold-active);
+    color: var(--text-cream);
+    font-family: 'Jost', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 300;
+    letter-spacing: 0.35em;
+    text-align: center;
+    text-transform: uppercase;
+    padding: 0.75rem 1rem;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.3s;
+    caret-color: var(--gold-bright);
+  }
+  .code-input::placeholder {
+    letter-spacing: 0.2em;
+    color: var(--text-faint);
+    font-size: 0.8rem;
+  }
+  .code-input:focus {
+    border-bottom-color: var(--gold-bright);
+  }
+  .lock-btn {
+    margin-top: 2rem;
+    background: linear-gradient(135deg, #c49535 0%, #8a6820 50%, #a07828 100%);
+    border: 1px solid var(--gold-bright);
+    color: #07101f;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    padding: 0.85rem 2.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .lock-btn:hover {
+    background: linear-gradient(135deg, #d4a843 0%, #c49535 50%, #b08530 100%);
+    border-color: #d4a843;
+    box-shadow: 0 0 18px rgba(212,168,67,0.35);
+  }
+  .lock-error {
+    margin-top: 1rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    color: #c07a7a;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .lock-error.show { opacity: 1; }
+  .lock-tagline {
+    position: absolute;
+    bottom: 2.5rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: rgba(212, 168, 67, 0.6);
+  }
+
+  /* ── MAIN SCREEN ── */
+  #mainScreen {
+    background: transparent;
+    justify-content: flex-start;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  /* Top bar */
+  .top-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.75rem;
+    border-bottom: 1px solid var(--border-gold);
+    flex-shrink: 0;
+  }
+  .top-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-weight: 300;
+    letter-spacing: 0.18em;
+    color: var(--gold-bright);
+  }
+  .top-counter {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .nav-btn {
+    background: none;
+    border: 1px solid var(--border-gold);
+    color: var(--text-muted);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.45rem 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .nav-btn:hover {
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+  }
+
+  /* Card area */
+  .card-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem 1.5rem 1rem;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* Card — tarot-proportioned: width ~57%, aspect ratio 1:1.75 */
+  .card-wrap {
+    width: min(55vw, 260px);
+    cursor: pointer;
+    position: relative;
+  }
+  /* Aspect ratio container */
+  .card-ratio {
+    width: 100%;
+    padding-top: 175%;
+    position: relative;
+  }
+  .card-face,
+  .card-back-face {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  /* Default: show card back (undrawn state) */
+  .card-face   { opacity: 1; transform: scale(1); }
+  .card-back-face { opacity: 0; transform: scale(0.97); pointer-events: none; }
+  /* Flipped: show card front (message) */
+  .card-wrap.flipped .card-face    { opacity: 0; transform: scale(0.97); pointer-events: none; }
+  .card-wrap.flipped .card-back-face { opacity: 1; transform: scale(1); pointer-events: all; }
+
+  /* Shuffle animation */
+  @keyframes shuffleAnim {
+    0%   { transform: translateX(0) rotate(0deg); }
+    20%  { transform: translateX(-12px) rotate(-4deg); }
+    40%  { transform: translateX(12px) rotate(4deg); }
+    60%  { transform: translateX(-8px) rotate(-2deg); }
+    80%  { transform: translateX(6px) rotate(2deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+  }
+  .card-wrap.shuffling { animation: shuffleAnim 0.55s ease; }
+
+  .card-surface {
+    background: linear-gradient(160deg, #172544 0%, #112038 60%, #0d1a2e 100%);
+    border: 1px solid rgba(212, 168, 67, 0.55);
+    border-radius: 6px;
+    padding: 1.5rem 1.25rem;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 0 0 1px rgba(212,168,67,0.2), 0 12px 48px rgba(0,0,0,0.8), 0 2px 8px rgba(0,0,0,0.6);
+    position: relative;
+    overflow: hidden;
+  }
+  .card-surface::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(212,168,67,0.15);
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  .card-surface::after {
+    content: '';
+    position: absolute;
+    top: -50px; left: -50px;
+    width: 140px; height: 140px;
+    background: radial-gradient(circle, rgba(212,168,67,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* Back face design */
+  .card-back-surface {
+    background: linear-gradient(160deg, #172544 0%, #112038 60%, #0d1a2e 100%);
+    border: 1px solid rgba(212, 168, 67, 0.55);
+    border-radius: 6px;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 1px rgba(212,168,67,0.2), 0 12px 48px rgba(0,0,0,0.8);
+    overflow: hidden;
+  }
+  .card-back-inner-pattern {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(212, 168, 67, 0.3);
+    border-radius: 2px;
+    padding: 1.5rem 1.25rem;
+    gap: 0;
+  }
+  /* X icon drawn via CSS */
+  .back-x-icon {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 0.9rem;
+  }
+  .back-x-icon::before,
+  .back-x-icon::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 1.5px;
+    background: var(--gold-bright);
+    top: 50%;
+    left: 0;
+    transform-origin: center;
+    opacity: 0.9;
+  }
+  .back-x-icon::before { transform: translateY(-50%) rotate(45deg); }
+  .back-x-icon::after  { transform: translateY(-50%) rotate(-45deg); }
+
+  .back-star {
+    font-size: 0.65rem;
+    color: var(--gold-dim);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.1em;
+  }
+  .back-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--text-cream);
+    letter-spacing: 0.1em;
+    text-align: center;
+    margin-bottom: 0.5rem;
+  }
+  .back-rule {
+    width: 52px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+    margin-bottom: 0.5rem;
+  }
+  .back-subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.68rem;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--text-cream);
+    letter-spacing: 0.12em;
+    text-align: center;
+    opacity: 1;
+    margin-bottom: 0;
+  }
+  .back-brand {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.5rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    white-space: nowrap;
+  }
+
+  .card-number {
+    font-size: 0.55rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    margin-bottom: 0.9rem;
+  }
+  .card-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 3.5vw, 1.35rem);
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    color: var(--text-cream);
+    margin-bottom: 0.9rem;
+    line-height: 1.25;
+  }
+  .card-divider {
+    width: 30px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-mid), transparent);
+    margin: 0 auto 0.9rem;
+  }
+  .card-message {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(0.82rem, 2.5vw, 0.98rem);
+    font-style: italic;
+    font-weight: 300;
+    color: rgba(240,230,204,0.88);
+    line-height: 1.65;
+    margin-bottom: 1rem;
+  }
+  .card-action-label {
+    font-size: 0.5rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    margin-bottom: 0.4rem;
+  }
+  .card-action {
+    font-size: clamp(0.72rem, 2vw, 0.8rem);
+    font-weight: 400;
+    color: var(--gold-bright);
+    line-height: 1.55;
+  }
+  .card-tap-hint {
+    margin-top: 1rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(240, 230, 204, 0.55);
+  }
+
+  /* Deck status */
+  .deck-status {
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(240, 230, 204, 0.45);
+    margin-top: 0.35rem;
+    text-align: center;
+  }
+
+  /* Bottom controls */
+  .bottom-bar {
+    width: 100%;
+    padding: 1.25rem 1.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    border-top: 1px solid var(--border-gold);
+    flex-shrink: 0;
+  }
+  .action-btn {
+    background: linear-gradient(135deg, rgba(30,50,90,0.6) 0%, rgba(15,28,55,0.8) 100%);
+    border: 1px solid rgba(212,168,67,0.35);
+    color: rgba(240,230,204,0.65);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 400;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 0.75rem 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    flex: 1;
+    max-width: 160px;
+  }
+  .action-btn:hover {
+    background: linear-gradient(135deg, rgba(50,80,130,0.7) 0%, rgba(25,45,85,0.9) 100%);
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+  }
+  .action-btn.primary {
+    background: linear-gradient(135deg, #c49535 0%, #8a6820 50%, #a07828 100%);
+    border-color: var(--gold-bright);
+    color: #07101f;
+    font-weight: 500;
+  }
+  .action-btn.primary:hover {
+    background: linear-gradient(135deg, #d4a843 0%, #c49535 50%, #b08530 100%);
+    border-color: #d4a843;
+    box-shadow: 0 0 18px rgba(212,168,67,0.35);
+  }
+  .action-btn.shuffle-btn {
+    background: linear-gradient(135deg, rgba(25,42,78,0.65) 0%, rgba(12,22,45,0.85) 100%);
+    border-color: rgba(212,168,67,0.45);
+    color: rgba(212,168,67,0.85);
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+  }
+  .action-btn.shuffle-btn:hover {
+    background: linear-gradient(135deg, rgba(40,65,115,0.75) 0%, rgba(20,38,75,0.9) 100%);
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+  }
+
+  /* ── BROWSE SCREEN ── */
+  #browseScreen {
+    background: transparent;
+    justify-content: flex-start;
+    padding: 0;
+    overflow: hidden;
+  }
+  .browse-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.75rem;
+    border-bottom: 1px solid var(--border-gold);
+    flex-shrink: 0;
+  }
+  .browse-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    color: var(--text-cream);
+  }
+  .browse-list {
+    flex: 1;
+    overflow-y: auto;
+    width: 100%;
+    padding: 1rem 1.5rem 2rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
+  }
+  .browse-list::-webkit-scrollbar { width: 4px; }
+  .browse-list::-webkit-scrollbar-track { background: transparent; }
+  .browse-list::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+  .browse-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(212,168,67,0.08);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .browse-item:hover { background: rgba(212,168,67,0.04); }
+  .browse-num {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--gold-dim);
+    min-width: 28px;
+    padding-top: 0.15rem;
+  }
+  .browse-info { flex: 1; }
+  .browse-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--text-cream);
+    margin-bottom: 0.25rem;
+  }
+  .browse-msg {
+    font-size: 0.75rem;
+    font-weight: 300;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--navy-light);
+    border: 1px solid var(--border-gold-active);
+    color: var(--gold-bright);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.7rem 1.75rem;
+    border-radius: 2px;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-height: 600px) {
+    .card-wrap { width: min(45vw, 200px); }
+    .card-title { font-size: 0.9rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div class="screen active" id="lockScreen">
+  <div class="lock-ornament">✦</div>
+  <h1 class="lock-title">The Sacred<br>No Deck</h1>
+  <p class="lock-subtitle">Boundaries · Clarity · Recovery</p>
+  <div class="lock-divider"></div>
+  <input class="code-input" id="codeInput" type="text" placeholder="Enter access code" autocomplete="off" spellcheck="false">
+  <button class="lock-btn" onclick="checkCode()">Enter</button>
+  <p class="lock-error" id="lockError">Invalid code. Please try again.</p>
+  <span class="lock-tagline">PsychicSoulStar</span>
+</div>
+
+<!-- MAIN SCREEN -->
+<div class="screen" id="mainScreen">
+  <div class="top-bar">
+    <span class="top-logo">The Sacred No</span>
+    <span class="top-counter" id="topCounter">52 Cards</span>
+    <button class="nav-btn" onclick="showBrowse()">Browse All</button>
+  </div>
+
+  <div class="card-area">
+    <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+      <div class="card-ratio">
+        <!-- Card back (decorative, shown before flip) -->
+        <div class="card-face">
+          <div class="card-back-surface" style="position:relative;">
+            <div class="card-back-inner-pattern">
+              <div class="back-star">✦</div>
+              <div class="back-x-icon"></div>
+              <div class="back-title">The Sacred No</div>
+              <div class="back-rule"></div>
+              <div class="back-subtitle">Boundaries · Clarity · Recovery</div>
+            </div>
+            <span class="back-brand">PsychicSoulStar</span>
+          </div>
+        </div>
+        <!-- Card front (message, shown after flip) -->
+        <div class="card-back-face">
+          <div class="card-surface">
+            <p class="card-number" id="cardNumber">Card 01 / 52</p>
+            <h2 class="card-title" id="cardTitle">—</h2>
+            <div class="card-divider"></div>
+            <p class="card-message" id="cardMessage">—</p>
+            <p class="card-action-label">Action Step</p>
+            <p class="card-action" id="cardAction">—</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="card-tap-hint" id="tapHint">Tap card to reveal</p>
+    <p class="deck-status" id="deckStatus"></p>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="action-btn" onclick="resetDeck()">Reset</button>
+    <button class="action-btn shuffle-btn" onclick="shuffleDeck()">✦ Shuffle</button>
+    <button class="action-btn primary" onclick="drawCard()">Draw Card</button>
+  </div>
+</div>
+
+<!-- BROWSE SCREEN -->
+<div class="screen" id="browseScreen">
+  <div class="browse-header">
+    <span class="browse-title">All 52 Cards</span>
+    <button class="nav-btn" onclick="showMain()">← Back</button>
+  </div>
+  <div class="browse-list" id="browseList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ACCESS_CODE = 'THENO';
+
+const CARDS = [
+  { title: 'Permission to Pause', message: 'You do not owe an immediate answer. A pause protects your clarity.', action: 'Say, "Let me check my schedule and get back to you."' },
+  { title: 'Clean No', message: 'A clear no is kinder than a vague maybe.', action: 'Use one sentence: "I can\'t take that on."' },
+  { title: 'Guilt Is Not Data', message: 'Feeling guilty does not automatically mean you are doing something wrong.', action: 'Ask, "Is this unsafe, or just uncomfortable?"' },
+  { title: 'Capacity Check', message: 'Your time and energy are finite, even when other people act like they are not.', action: 'Check your calendar, energy, and deadlines before agreeing.' },
+  { title: 'Stop Over-Explaining', message: 'Boundaries do not need a courtroom defense.', action: 'Remove one extra sentence from your reply.' },
+  { title: 'One-Layer Answer', message: 'The shorter the answer, the less room there is to negotiate it.', action: 'Reply in one sentence and stop there.' },
+  { title: 'Delay Before You Decide', message: 'Fast yeses often become slow resentment.', action: 'Wait at least 10 minutes before committing.' },
+  { title: 'Energy Is Data', message: 'Fatigue is a signal, not a character flaw.', action: 'Rate your energy from 1–10 before saying yes.' },
+  { title: 'Boundary Without Drama', message: 'Calm delivery can still be firm.', action: 'Practice a neutral tone with one clear no.' },
+  { title: 'Not Your Job', message: 'Helpful is not the same as responsible.', action: 'Write down one task you keep carrying that belongs to someone else.' },
+  { title: 'Ask for Clarity', message: 'Confusion is expensive. Clarity protects your focus.', action: 'Ask one direct question before you agree.' },
+  { title: 'Pause the Urge to Rescue', message: 'You do not need to fix every discomfort you notice.', action: 'Wait 2 minutes before jumping in to help.' },
+  { title: 'No Is a Full Sentence', message: 'You do not need to soften every boundary to make it acceptable.', action: 'Say only, "No, I can\'t."' },
+  { title: 'Protect the First Yes', message: 'Your first yes should be given with full awareness, not reflex.', action: 'Before agreeing, ask, "What will this cost me?"' },
+  { title: 'Exit the Urgency Loop', message: 'Not everything that feels urgent actually is urgent.', action: 'Create a 15-minute rule before answering urgent requests.' },
+  { title: 'Replace Maybe with Clarity', message: '"Maybe" often hides a no you have not said yet.', action: 'Turn one maybe into a clear yes or no.' },
+  { title: 'Responsibility Creep', message: 'Small extra favors can quietly become a second job.', action: 'Identify one task you keep absorbing and stop doing it this week.' },
+  { title: 'Your Time Counts', message: 'Time spent helping others is still time from your life.', action: 'Put a real time limit on the next favor you offer.' },
+  { title: 'Safe Discomfort', message: 'Discomfort after saying no is not danger. It is adjustment.', action: 'Let the discomfort stay without trying to fix it immediately.' },
+  { title: 'Let Them Feel Their Reaction', message: 'Other people\'s disappointment is not your emergency.', action: 'Hold your boundary without changing it to manage their feelings.' },
+  { title: 'Task Start, Not Task Finish', message: 'You do not need to complete the whole thing right now.', action: 'Spend 5 minutes starting, not finishing.' },
+  { title: 'Lower the Activation Barrier', message: 'Big tasks become manageable when the first step gets smaller.', action: 'Break the task into a 2-minute first action.' },
+  { title: 'Good Enough Is Enough', message: 'Perfection can be a disguise for avoidance.', action: 'Define the minimum acceptable version of the task.' },
+  { title: 'One Next Step', message: 'Your brain can handle one step better than ten.', action: 'Write only the next physical action, nothing else.' },
+  { title: 'Choose the Small Win', message: 'Small wins restart momentum faster than big intentions.', action: 'Complete one visible task in under 10 minutes.' },
+  { title: 'Remove the Friction', message: 'If starting is hard, make the first step easier to reach.', action: 'Lay out the tools you need before you begin.' },
+  { title: 'Body Before Brain', message: 'Sometimes the body needs support before the brain can cooperate.', action: 'Stand up, drink water, and reset your posture before retrying.' },
+  { title: 'Start Ugly', message: 'A messy start is still a start.', action: 'Do the first draft badly on purpose.' },
+  { title: 'External Support Counts', message: 'Structure is not weakness. It is support.', action: 'Use a timer, checklist, or body doubling for the next task.' },
+  { title: 'Stop Waiting to Feel Ready', message: 'Readiness often comes after movement, not before it.', action: 'Take one action before your confidence shows up.' },
+  { title: 'Name the Resistance', message: 'When you name the block, it becomes easier to work with.', action: 'Finish this sentence: "I am avoiding this because…"' },
+  { title: 'Reduce the Stakes', message: 'This task does not need to define your worth.', action: 'Tell yourself, "This is only a draft."' },
+  { title: 'One Tab Only', message: 'Too many open loops drain attention before work even begins.', action: 'Close everything except the one thing you are doing now.' },
+  { title: 'Make It Visible', message: 'Out of sight often means out of mind.', action: 'Put the next task where you can see it immediately.' },
+  { title: 'Stop Rehearsing', message: 'Thinking about doing is not the same as doing.', action: 'Set a 3-minute timer and begin without planning more.' },
+  { title: 'Reduce Decision Load', message: 'Fewer decisions create more follow-through.', action: 'Pre-decide one routine part of your day.' },
+  { title: 'Rest Without Earning It', message: 'Rest is a requirement, not a reward.', action: 'Take a short break before you feel completely depleted.' },
+  { title: 'Stop Over-Functioning', message: 'Doing more than your share trains people to expect it.', action: 'Let one task remain unfinished by someone else.' },
+  { title: 'Honor the Limit', message: 'A limit becomes healthier when you stop arguing with it.', action: 'Choose one limit and stop negotiating with it for a day.' },
+  { title: 'Protect Your Yes', message: 'Every yes should be guarded by a real no somewhere else.', action: 'Say yes only after checking what you must say no to.' },
+  { title: 'Make Space for Your Needs', message: 'Constantly prioritizing others eventually erases you from the plan.', action: 'Ask, "What do I need right now?"' },
+  { title: 'The Discomfort Window', message: 'People-pleasing often keeps you trapped in a short-lived discomfort cycle.', action: 'Stay with the discomfort for 60 seconds without fixing it.' },
+  { title: 'Clear Delay', message: 'You do not owe instant availability.', action: 'Set a response time instead of replying on the spot.' },
+  { title: 'Remove Extra Apologies', message: 'Too many apologies can weaken a boundary.', action: 'Delete one unnecessary "sorry" from your message.' },
+  { title: 'Protect Your Focus', message: 'Your attention is easier to lose than to recover.', action: 'Turn off one notification during focused work.' },
+  { title: 'Do Fewer Things Better', message: 'Overcommitting creates shallow results and deep frustration.', action: 'Choose the top one task and let the rest wait.' },
+  { title: 'Stop Borrowing Trouble', message: 'You do not need to solve problems that have not happened yet.', action: 'Write down what is real now versus what you are imagining.' },
+  { title: 'Trust a Smaller Plan', message: 'A smaller plan is more likely to happen than a perfect one.', action: 'Shrink today\'s plan to one achievable outcome.' },
+  { title: 'Boundaries Create Clarity', message: 'Clear limits make relationships more predictable, not less caring.', action: 'Set one boundary and keep it consistent.' },
+  { title: 'Choose Yourself Early', message: 'The earlier you honor your needs, the less resentment builds.', action: 'Make your choice before you start over-giving.' },
+  { title: 'Enough for Today', message: 'Finishing everything is not required to end the day well.', action: 'Pick one stopping point and stop there on purpose.' },
+  { title: 'The Final No', message: 'A final no can protect your peace, your time, and your future self.', action: 'Say no once, clearly, and do not reopen the conversation.' }
+];
+
+// State
+let deck = [];
+let currentCard = null;
+let currentCardIndex = -1; // actual 0-based index in CARDS array
+let isFlipped = false;
+
+function checkCode() {
+  const val = document.getElementById('codeInput').value.trim().toUpperCase();
+  if (val === ACCESS_CODE) {
+    document.getElementById('lockScreen').classList.remove('active');
+    document.getElementById('mainScreen').classList.add('active');
+    resetDeck();
+  } else {
+    document.getElementById('lockError').classList.add('show');
+    document.getElementById('codeInput').value = '';
+    setTimeout(() => document.getElementById('lockError').classList.remove('show'), 2500);
+  }
+}
+
+document.getElementById('codeInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkCode();
+});
+
+function resetDeck() {
+  deck = [...Array(52).keys()];
+  shuffle(deck);
+  currentCard = null;
+  currentCardIndex = -1;
+  isFlipped = false;
+  const wrap = document.getElementById('cardWrap');
+  wrap.classList.remove('flipped');
+  updateCounter();
+  document.getElementById('tapHint').textContent = 'Tap card to reveal';
+  document.getElementById('deckStatus').textContent = '';
+}
+
+function shuffleDeck() {
+  // Re-shuffle remaining cards without resetting drawn count
+  shuffle(deck);
+  isFlipped = false;
+  const wrap = document.getElementById('cardWrap');
+  wrap.classList.remove('flipped');
+  // Animate
+  wrap.classList.remove('shuffling');
+  void wrap.offsetWidth; // reflow to retrigger animation
+  wrap.classList.add('shuffling');
+  wrap.addEventListener('animationend', () => wrap.classList.remove('shuffling'), { once: true });
+  showToast('✦ Deck shuffled');
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function drawCard() {
+  if (deck.length === 0) {
+    showToast('All 52 cards drawn — resetting deck');
+    resetDeck();
+    return;
+  }
+  const idx = deck.pop();
+  currentCard = CARDS[idx];
+  currentCardIndex = idx; // real position in CARDS array (0-based)
+
+  document.getElementById('cardNumber').textContent = `Card ${String(idx + 1).padStart(2,'0')} / 52`;
+  document.getElementById('cardTitle').textContent = currentCard.title;
+  document.getElementById('cardMessage').textContent = currentCard.message;
+  document.getElementById('cardAction').textContent = currentCard.action;
+  document.getElementById('tapHint').textContent = 'Tap card to reveal · Tap again to hide';
+
+  // Always reset to unflipped state when drawing new card
+  isFlipped = false;
+  document.getElementById('cardWrap').classList.remove('flipped');
+
+  updateCounter();
+  document.getElementById('deckStatus').textContent =
+    deck.length === 0 ? 'Last card drawn' : `${deck.length} cards remaining`;
+}
+
+function flipCard() {
+  if (!currentCard) { drawCard(); return; }
+  isFlipped = !isFlipped;
+  const wrap = document.getElementById('cardWrap');
+  if (isFlipped) {
+    wrap.classList.add('flipped');
+  } else {
+    wrap.classList.remove('flipped');
+  }
+}
+
+function updateCounter() {
+  document.getElementById('topCounter').textContent = `${deck.length} / 52 remaining`;
+}
+
+function showBrowse() {
+  buildBrowseList();
+  document.getElementById('mainScreen').classList.remove('active');
+  document.getElementById('browseScreen').classList.add('active');
+}
+
+function showMain() {
+  document.getElementById('browseScreen').classList.remove('active');
+  document.getElementById('mainScreen').classList.add('active');
+}
+
+function buildBrowseList() {
+  const list = document.getElementById('browseList');
+  list.innerHTML = CARDS.map((c, i) => `
+    <div class="browse-item" onclick="selectFromBrowse(${i})">
+      <span class="browse-num">${String(i+1).padStart(2,'0')}</span>
+      <div class="browse-info">
+        <p class="browse-name">${c.title}</p>
+        <p class="browse-msg">${c.message}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectFromBrowse(idx) {
+  currentCard = CARDS[idx];
+  document.getElementById('cardNumber').textContent = `Card ${String(idx+1).padStart(2,'0')} / 52`;
+  document.getElementById('cardTitle').textContent = currentCard.title;
+  document.getElementById('cardMessage').textContent = currentCard.message;
+  document.getElementById('cardAction').textContent = currentCard.action;
+  document.getElementById('tapHint').textContent = 'Tap card to reveal · Tap again to hide';
+  isFlipped = false;
+  document.getElementById('cardWrap').classList.remove('flipped');
+  showMain();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
